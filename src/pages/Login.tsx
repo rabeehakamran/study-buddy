@@ -5,7 +5,7 @@ import Mascot from '../pixel/Mascot';
 import PixelScene from '../pixel/PixelScene';
 
 export default function Login() {
-  const [mode, setMode] = useState<'signin' | 'signup'>('signin');
+  const [mode, setMode] = useState<'signin' | 'signup' | 'forgot'>('signin');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -13,12 +13,24 @@ export default function Login() {
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
 
+  function switchMode(next: typeof mode) {
+    setMode(next);
+    setError(null);
+    setInfo(null);
+  }
+
   async function submit(e: FormEvent) {
     e.preventDefault();
     setBusy(true);
     setError(null);
     setInfo(null);
-    if (mode === 'signup') {
+    if (mode === 'forgot') {
+      const { error } = await supabase.auth.resetPasswordForEmail(email, {
+        redirectTo: `${window.location.origin}/?reset=1`,
+      });
+      if (error) setError(error.message);
+      else setInfo("If that email has an account, a reset link is on its way. Check your inbox (and spam!).");
+    } else if (mode === 'signup') {
       const { data, error } = await supabase.auth.signUp({
         email,
         password,
@@ -46,7 +58,11 @@ export default function Login() {
       <div className="card w-full max-w-sm p-6">
         <h2 className="text-center text-2xl font-bold text-primary">Study Buddy</h2>
         <p className="mb-5 mt-1 text-center text-sm text-muted">
-          {mode === 'signin' ? 'Welcome back! Ready to study?' : 'Make your account'}
+          {mode === 'signin'
+            ? 'Welcome back! Ready to study?'
+            : mode === 'signup'
+              ? 'Make your account'
+              : "Forgot your password? No worries — we'll email you a reset link."}
         </p>
 
         <form onSubmit={submit} className="flex flex-col gap-3">
@@ -61,37 +77,39 @@ export default function Login() {
             Email
             <input className="input" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required autoComplete="email" />
           </label>
-          <label className="flex flex-col gap-1 text-sm font-semibold">
-            Password
-            <input
-              className="input"
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              required
-              minLength={mode === 'signup' ? 8 : 6}
-              autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
-            />
-          </label>
+          {mode !== 'forgot' && (
+            <label className="flex flex-col gap-1 text-sm font-semibold">
+              <span className="flex items-center justify-between">
+                Password
+                {mode === 'signin' && (
+                  <button type="button" className="text-xs font-semibold text-primary" onClick={() => switchMode('forgot')}>
+                    Forgot password?
+                  </button>
+                )}
+              </span>
+              <input
+                className="input"
+                type="password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                required
+                minLength={mode === 'signup' ? 8 : 6}
+                autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
+              />
+            </label>
+          )}
 
           <ErrorBanner message={error} />
           {info && <p className="rounded-xl bg-accent-soft px-4 py-3 text-sm">{info}</p>}
 
           <button className="btn btn-primary mt-1" disabled={busy}>
-            {busy ? 'Please wait…' : mode === 'signin' ? 'Sign in' : 'Create account'}
+            {busy ? 'Please wait…' : mode === 'signin' ? 'Sign in' : mode === 'signup' ? 'Create account' : 'Send reset link'}
           </button>
         </form>
 
         <p className="mt-4 text-center text-sm text-muted">
-          {mode === 'signin' ? 'New here?' : 'Already have an account?'}{' '}
-          <button
-            className="font-semibold text-primary"
-            onClick={() => {
-              setMode(mode === 'signin' ? 'signup' : 'signin');
-              setError(null);
-              setInfo(null);
-            }}
-          >
+          {mode === 'signin' ? 'New here?' : mode === 'signup' ? 'Already have an account?' : 'Remembered it?'}{' '}
+          <button className="font-semibold text-primary" onClick={() => switchMode(mode === 'signin' ? 'signup' : 'signin')}>
             {mode === 'signin' ? 'Create an account' : 'Sign in'}
           </button>
         </p>

@@ -3,6 +3,7 @@ import { AuthProvider, useAuth } from './auth/AuthProvider';
 import { supabaseConfigured } from './lib/supabase';
 import Layout from './components/Layout';
 import Login from './pages/Login';
+import ResetPassword from './pages/ResetPassword';
 import Dashboard from './pages/Dashboard';
 import Subjects from './pages/Subjects';
 import Timetable from './pages/Timetable';
@@ -24,8 +25,9 @@ export default function App() {
 }
 
 function Gate() {
-  const { session, loading } = useAuth();
+  const { session, loading, recovering } = useAuth();
   if (loading) return <p className="p-8 text-center text-muted">Loading…</p>;
+  if (recovering) return <ResetPassword />;
   if (!session) return <Login />;
   return (
     <BrowserRouter>

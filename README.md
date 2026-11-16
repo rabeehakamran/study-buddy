@@ -41,7 +41,8 @@ Open the link it prints (usually http://localhost:5173).
    `VITE_SUPABASE_URL`, `VITE_SUPABASE_KEY`, `GROQ_API_KEY` (optional: `CHAT_DAILY_LIMIT`).
 4. `npx vercel --prod --yes` builds with those variables and prints your live link.
 5. Supabase → **Authentication → URL Configuration**: set **Site URL** to your live link and add it under
-   **Redirect URLs** (keep `http://localhost:5173` too), so confirmation emails point to the right place.
+   **Redirect URLs** as `https://your-link.vercel.app/**` (keep `http://localhost:5173/**` too), so confirmation
+   and "forgot password" emails point to the right place. The `/**` matters: reset links go to `/?reset=1`.
 
 To update the live site later: `npx vercel --prod --yes`.
 

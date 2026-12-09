@@ -157,7 +157,7 @@ export default function Friends() {
             {!group ? (
               <section className="card flex flex-col items-center gap-3 p-8 text-center">
                 <PixelArt rows={TROPHY} palette={TROPHY_PALETTE} className="w-16 animate-bob" />
-                <p className="font-pixel text-xl">No study group yet</p>
+                <p className="font-display text-xl">No study group yet</p>
                 <p className="max-w-sm text-sm text-muted">
                   Make a group and send the code to your friends, or join theirs with a code. →
                 </p>
@@ -166,7 +166,7 @@ export default function Friends() {
               <section className="card p-4">
                 <div className="mb-4 flex flex-wrap items-center gap-3">
                   <h2 className="flex-1 text-2xl font-bold">{group.name}</h2>
-                  <button className="font-pixel bg-surface-2 px-3 py-1.5 text-lg tracking-widest" onClick={copyCode} title="Copy invite code">
+                  <button className="font-display bg-surface-2 px-3 py-1.5 text-lg tracking-widest" onClick={copyCode} title="Copy invite code">
                     {group.invite_code} <span className="text-xs text-muted">{copied ? 'copied!' : 'copy'}</span>
                   </button>
                   {isOwner && (
@@ -182,7 +182,7 @@ export default function Friends() {
                   <ol className="flex flex-col gap-2">
                     {rows.map((r, i) => (
                       <li key={r.user_id} className={`flex items-center gap-3 p-2 ${r.is_me ? 'bg-primary-soft' : 'bg-surface-2'}`}>
-                        <span className="font-pixel w-8 text-center text-xl">{MEDALS[i] ?? `#${i + 1}`}</span>
+                        <span className="font-display w-8 text-center text-xl">{MEDALS[i] ?? `#${i + 1}`}</span>
                         <div className="min-w-0 flex-1">
                           <div className="flex items-baseline justify-between gap-2">
                             <span className="truncate font-semibold">
@@ -190,7 +190,7 @@ export default function Friends() {
                               {r.user_id === group.created_by && <span title="Group owner"> 👑</span>}
                               {r.is_me && <span className="text-xs text-primary"> (you)</span>}
                             </span>
-                            <span className="font-pixel text-lg">{fmtHours(r.week_seconds)}</span>
+                            <span className="font-display text-lg">{fmtHours(r.week_seconds)}</span>
                           </div>
                           <div className="mt-1 h-2 bg-bg">
                             <div className="h-full bg-accent" style={{ width: `${(r.week_seconds / leaderSecs) * 100}%` }} />
@@ -206,7 +206,7 @@ export default function Friends() {
                         </div>
                         <span className="flex w-12 items-center justify-end gap-1" title={`${r.streak} day streak`} aria-label={`${r.streak} day streak`}>
                           <PixelArt rows={FLAME} palette={r.streak > 0 ? FLAME_PALETTE : FLAME_OFF_PALETTE} className="w-4" />
-                          <span className="font-pixel text-lg">{r.streak}</span>
+                          <span className="font-display text-lg">{r.streak}</span>
                         </span>
                       </li>
                     ))}
@@ -251,7 +251,7 @@ function JoinCard({ onJoined, onError }: { onJoined: (g: Group) => void; onError
     <form onSubmit={submit} className="card space-y-3 p-4">
       <h2 className="text-xl font-bold">Join a group</h2>
       <input
-        className="input font-pixel w-full text-lg uppercase tracking-widest"
+        className="input font-display w-full text-lg uppercase tracking-widest"
         placeholder="CODE"
         value={code}
         onChange={(e) => setCode(e.target.value)}

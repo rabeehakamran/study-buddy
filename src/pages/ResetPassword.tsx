@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../auth/AuthProvider';
 import ErrorBanner from '../components/ErrorBanner';
+import PasswordInput from '../components/PasswordInput';
 import Mascot from '../pixel/Mascot';
 
 export default function ResetPassword() {
@@ -44,9 +45,7 @@ export default function ResetPassword() {
           <form onSubmit={submit} className="mt-5 flex flex-col gap-3">
             <label className="flex flex-col gap-1 text-sm font-semibold">
               New password
-              <input
-                className="input"
-                type="password"
+              <PasswordInput
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 required
@@ -56,9 +55,7 @@ export default function ResetPassword() {
             </label>
             <label className="flex flex-col gap-1 text-sm font-semibold">
               Type it again
-              <input
-                className="input"
-                type="password"
+              <PasswordInput
                 value={confirm}
                 onChange={(e) => setConfirm(e.target.value)}
                 required

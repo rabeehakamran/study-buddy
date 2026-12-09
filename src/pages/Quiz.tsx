@@ -135,7 +135,7 @@ export default function Quiz() {
     return (
       <div className="card mx-auto flex max-w-lg flex-col items-center gap-4 p-10 text-center">
         <Mascot mood="focus" className="w-24" />
-        <p className="font-pixel animate-twinkle text-2xl">Buddy is writing &amp; double-checking your quiz…</p>
+        <p className="font-display animate-twinkle text-2xl">Buddy is writing &amp; double-checking your quiz…</p>
         <p className="text-sm text-muted">Every answer gets checked twice, so this takes a little while ✏️</p>
         <button className="btn btn-ghost" onClick={() => abortRef.current?.abort()}>
           Cancel
@@ -156,10 +156,10 @@ export default function Quiz() {
         <ErrorBanner message={error} onClose={() => setError(null)} />
         <section className="card flex flex-col items-center gap-3 p-8 text-center">
           <Mascot mood={mood} className="w-24" />
-          <div className="font-pixel text-6xl font-bold">
+          <div className="font-display text-6xl font-bold">
             {score}/{quiz.questions.length}
           </div>
-          <p className="font-pixel text-xl text-primary">{message}</p>
+          <p className="font-display text-xl text-primary">{message}</p>
           <div className="mt-2 flex flex-wrap justify-center gap-2">
             <button className="btn btn-primary" onClick={() => start()}>
               Another quiz on this ✨
@@ -228,7 +228,7 @@ export default function Quiz() {
         </p>
 
         <section className="card space-y-4 p-6">
-          <p className="font-pixel text-2xl leading-snug" dir="auto">
+          <p className="font-display text-2xl leading-snug" dir="auto">
             {q.question}
           </p>
           <div className="grid gap-2">
@@ -250,7 +250,7 @@ export default function Quiz() {
                   dir="auto"
                   className={`flex items-center gap-3 p-3 text-left transition ${style}`}
                 >
-                  <span className="font-pixel w-6 shrink-0 text-lg">{LETTERS[oi]}</span>
+                  <span className="font-display w-6 shrink-0 text-lg">{LETTERS[oi]}</span>
                   <span className="flex-1">{opt}</span>
                   {answered && isRight && <span aria-label="correct">✓</span>}
                   {answered && isPicked && !isRight && <span aria-label="your answer, wrong">✗</span>}
@@ -263,7 +263,7 @@ export default function Quiz() {
             <div className="flex flex-wrap items-start gap-3 bg-primary-soft p-3" role="status">
               <Mascot mood={picked === q.answer_index ? 'happy' : 'sad'} className="w-10 shrink-0" />
               <div className="flex-1 text-sm" dir="auto">
-                <p className="font-pixel text-lg">{picked === q.answer_index ? 'Correct! 🎉' : 'Not quite!'}</p>
+                <p className="font-display text-lg">{picked === q.answer_index ? 'Correct! 🎉' : 'Not quite!'}</p>
                 <p>{q.explanation}</p>
               </div>
               <button className="btn btn-primary self-center" onClick={next} autoFocus>
@@ -379,7 +379,7 @@ export default function Quiz() {
                         .join(' · ')}
                     </div>
                   </div>
-                  <span className="font-pixel text-lg">
+                  <span className="font-display text-lg">
                     {r.score}/{r.total}
                   </span>
                 </li>

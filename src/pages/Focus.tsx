@@ -92,7 +92,7 @@ export default function Focus() {
 
       {justDone && (
         <div className="card flex flex-wrap items-center gap-3 p-4">
-          <span className="font-pixel text-lg">🎉 Pomodoro done! +{Math.round(justDone.focusSeconds / 60)} min</span>
+          <span className="font-display text-lg">🎉 Pomodoro done! +{Math.round(justDone.focusSeconds / 60)} min</span>
           {doneTask && (
             <button className="btn btn-primary" onClick={() => markTaskDone(doneTask.id)}>
               Mark “{doneTask.title}” done
@@ -127,7 +127,7 @@ export default function Focus() {
             {caption}
           </p>
 
-          <div className="font-pixel text-7xl font-bold tabular-nums sm:text-8xl">{fmtClock(remainingMs)}</div>
+          <div className="font-display text-7xl font-bold tabular-nums sm:text-8xl">{fmtClock(remainingMs)}</div>
 
           <div
             className="flex w-full max-w-md gap-1"
@@ -213,11 +213,11 @@ export default function Focus() {
             <h2 className="mb-3 text-xl font-bold">Today</h2>
             <div className="mb-4 grid grid-cols-2 gap-3">
               <div className="bg-surface-2 p-3 text-center">
-                <div className="font-pixel text-3xl font-bold text-primary">{completedToday}</div>
+                <div className="font-display text-3xl font-bold text-primary">{completedToday}</div>
                 <div className="text-xs text-muted">pomodoros</div>
               </div>
               <div className="bg-surface-2 p-3 text-center">
-                <div className="font-pixel text-3xl font-bold text-primary">{fmtMinutes(secondsToday)}</div>
+                <div className="font-display text-3xl font-bold text-primary">{fmtMinutes(secondsToday)}</div>
                 <div className="text-xs text-muted">focused</div>
               </div>
             </div>

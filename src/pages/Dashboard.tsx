@@ -56,7 +56,7 @@ export default function Dashboard() {
             aria-label={`${streaks.current} day streak. See progress`}
           >
             <PixelArt rows={FLAME} palette={streaks.current > 0 ? FLAME_PALETTE : FLAME_OFF_PALETTE} className="w-6" />
-            <span className="font-pixel text-2xl font-bold">{streaks.current}</span>
+            <span className="font-display text-2xl font-bold">{streaks.current}</span>
             <span className="text-xs text-muted">
               day
               <br />
@@ -75,7 +75,7 @@ export default function Dashboard() {
             {/* pixel speech-bubble tail */}
             <span className="absolute -left-2 bottom-3 h-2 w-2 bg-primary-soft" aria-hidden />
             <span className="absolute -left-4 bottom-1 h-2 w-2 bg-primary-soft" aria-hidden />
-            <blockquote className="font-pixel text-lg leading-snug">{quoteOfTheDay(quoteOffset)}</blockquote>
+            <blockquote className="font-display text-lg leading-snug">{quoteOfTheDay(quoteOffset)}</blockquote>
             <figcaption className="mt-1 flex items-center justify-between gap-2 text-xs text-muted">
               <span>Buddy, {quoteOffset === 0 ? 'today’s note for you' : 'one more for you'}</span>
               <button className="font-semibold text-primary" onClick={() => setQuoteOffset((n) => n + 1)}>

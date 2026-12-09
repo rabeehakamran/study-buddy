@@ -165,7 +165,7 @@ export default function FaceSetup() {
             </div>
           )}
           {phase === 'capture' && who === 'notMe' && (
-            <div className="font-pixel absolute left-3 top-3 bg-danger px-3 py-1 text-black">Recording: NOT you</div>
+            <div className="font-display absolute left-3 top-3 bg-danger px-3 py-1 text-black">Recording: NOT you</div>
           )}
           {phase === 'manage' && ready && <TestBadge test={test} />}
         </div>
@@ -189,7 +189,7 @@ export default function FaceSetup() {
 
           {phase === 'capture' && (
             <>
-              <p className="font-pixel text-2xl">
+              <p className="font-display text-2xl">
                 {step + 1}/{steps.length}: {steps[step]}
               </p>
               {who === 'notMe' && (
@@ -280,12 +280,12 @@ export default function FaceSetup() {
 
 function TestBadge({ test }: { test: MatchResult | null }) {
   if (!test) {
-    return <div className="font-pixel absolute bottom-3 left-3 bg-surface-2 px-3 py-1.5 text-lg text-muted">No face in view</div>;
+    return <div className="font-display absolute bottom-3 left-3 bg-surface-2 px-3 py-1.5 text-lg text-muted">No face in view</div>;
   }
   const label = test.isMe ? '✓ That’s you!' : test.lookalike ? '✗ That’s the lookalike' : '✗ Not you';
   return (
     <div
-      className={`font-pixel absolute bottom-3 left-3 px-3 py-1.5 text-lg text-black ${test.isMe ? 'bg-emerald-400' : 'bg-danger'}`}
+      className={`font-display absolute bottom-3 left-3 px-3 py-1.5 text-lg text-black ${test.isMe ? 'bg-emerald-400' : 'bg-danger'}`}
       role="status"
     >
       {label}

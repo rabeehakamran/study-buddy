@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 /*
-  THEME TOKENS — black + purple, pixel style.
+  THEME TOKENS — black + purple, pixel-art style (readable fonts).
   Colors from inspo #1 (black / violet), pixel look from inspo #2.
 */
 @theme {
@@ -21,7 +21,10 @@
   --color-on-pastel: #1a1424;      /* text on subject-colored chips */
 
   --font-sans: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --font-pixel: "Pixelify Sans", "Inter", system-ui, sans-serif;
+  /* Headings, buttons, big numbers: readable but with a bit of character */
+  --font-display: "Space Grotesk", "Inter", system-ui, sans-serif;
+  /* Pixel font is kept only for the "Study Buddy" logo */
+  --font-logo: "Pixelify Sans", "Space Grotesk", system-ui, sans-serif;
 
   --animate-bob: bob 1.6s steps(2) infinite;
   --animate-twinkle: twinkle 2.4s steps(3) infinite;
@@ -51,8 +54,12 @@ body {
   background-size: 24px 24px;
 }
 
-h1, h2, h3, .font-pixel {
-  font-family: var(--font-pixel);
+h1, h2, h3, .font-display {
+  font-family: var(--font-display);
+  letter-spacing: -0.01em;
+}
+.font-logo {
+  font-family: var(--font-logo);
   letter-spacing: 0.01em;
 }
 
@@ -93,7 +100,7 @@ h1, h2, h3, .font-pixel {
   justify-content: center;
   gap: 0.35rem;
   padding: 0.5rem 0.95rem;
-  font-family: var(--font-pixel);
+  font-family: var(--font-display);
   font-size: 0.95rem;
   font-weight: 600;
   cursor: pointer;

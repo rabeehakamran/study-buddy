@@ -19,7 +19,7 @@ const links = [
 ];
 
 const linkClass = ({ isActive }: { isActive: boolean }) =>
-  `font-pixel px-3 py-1.5 text-base ${isActive ? 'bg-primary-soft text-primary' : 'text-muted hover:text-ink'}`;
+  `font-display px-3 py-1.5 text-base ${isActive ? 'bg-primary-soft text-primary' : 'text-muted hover:text-ink'}`;
 
 export default function Layout() {
   const { session } = useAuth();
@@ -36,7 +36,7 @@ export default function Layout() {
           <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3">
             <NavLink to="/" className="flex items-center gap-2">
               <PixelArt rows={mascotRows('happy')} palette={MASCOT_PALETTE} className="w-8" />
-              <span className="font-pixel text-xl font-bold text-primary">Study Buddy</span>
+              <span className="font-logo text-xl font-bold text-primary">Study Buddy</span>
             </NavLink>
 
             {/* Laptop: links in the header */}
@@ -99,7 +99,7 @@ function TimerChip() {
   const { pomo } = useFocus();
   if (pomo.state.status === 'idle') return null;
   return (
-    <NavLink to="/focus" className="font-pixel bg-primary-soft px-2 py-1 text-base text-primary tabular-nums">
+    <NavLink to="/focus" className="font-display bg-primary-soft px-2 py-1 text-base text-primary tabular-nums">
       {pomo.state.status === 'paused' ? '❚❚' : pomo.state.mode === 'focus' ? '▶' : '☕'} {fmtClock(pomo.remainingMs)}
     </NavLink>
   );

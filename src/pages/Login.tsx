@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { supabase } from '../lib/supabase';
 import ErrorBanner from '../components/ErrorBanner';
+import PasswordInput from '../components/PasswordInput';
 import Mascot from '../pixel/Mascot';
 import PixelScene from '../pixel/PixelScene';
 
@@ -56,7 +57,7 @@ export default function Login() {
         </h1>
       </div>
       <div className="card w-full max-w-sm p-6">
-        <h2 className="text-center text-2xl font-bold text-primary">Study Buddy</h2>
+        <h2 className="font-logo text-center text-2xl font-bold text-primary">Study Buddy</h2>
         <p className="mb-5 mt-1 text-center text-sm text-muted">
           {mode === 'signin'
             ? 'Welcome back! Ready to study?'
@@ -87,9 +88,7 @@ export default function Login() {
                   </button>
                 )}
               </span>
-              <input
-                className="input"
-                type="password"
+              <PasswordInput
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 required

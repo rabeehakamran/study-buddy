@@ -23,12 +23,12 @@ export default function Mascot({ mood = 'happy', className = 'w-28' }: { mood?: 
         </>
       )}
       {mood === 'sleep' && (
-        <span className="font-pixel absolute -right-6 -top-4 text-lg font-bold text-primary animate-twinkle" aria-hidden>
+        <span className="font-display absolute -right-6 -top-4 text-lg font-bold text-primary animate-twinkle" aria-hidden>
           z<span className="text-sm">z</span>
         </span>
       )}
       {mood === 'sad' && (
-        <span className="font-pixel absolute -right-5 -top-4 text-xl font-bold text-primary animate-twinkle" aria-hidden>
+        <span className="font-display absolute -right-5 -top-4 text-xl font-bold text-primary animate-twinkle" aria-hidden>
           ?
         </span>
       )}

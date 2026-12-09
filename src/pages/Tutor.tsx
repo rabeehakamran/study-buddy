@@ -187,7 +187,7 @@ export default function Tutor() {
           {messages.length === 0 ? (
             <div className="flex h-full flex-col items-center justify-center gap-4 text-center">
               <Mascot mood="happy" className="w-20" />
-              <p className="font-pixel text-xl">Hi! What are we learning today?</p>
+              <p className="font-display text-xl">Hi! What are we learning today?</p>
               <div className="flex max-w-2xl flex-wrap justify-center gap-2">
                 {SUGGESTIONS.map((s) => (
                   <button key={s} className="bg-surface-2 px-3 py-1.5 text-sm hover:bg-primary-soft" onClick={() => send(s)}>
@@ -209,7 +209,7 @@ export default function Tutor() {
                     {m.content ? (
                       <Markdown>{m.content}</Markdown>
                     ) : (
-                      <span className="font-pixel animate-twinkle text-muted">Buddy is thinking…</span>
+                      <span className="font-display animate-twinkle text-muted">Buddy is thinking…</span>
                     )}
                   </div>
                 </div>
@@ -236,7 +236,7 @@ export default function Tutor() {
           <div className="flex flex-wrap items-center gap-3 border-t-[3px] border-line p-4">
             <Mascot mood="sleep" className="w-10 shrink-0" />
             <p className="flex-1 text-sm">
-              <b className="font-pixel text-base">That’s all {usage!.limit} of today’s Buddy messages 💜</b>
+              <b className="font-display text-base">That’s all {usage!.limit} of today’s Buddy messages 💜</b>
               <br />
               <span className="text-muted">Buddy is resting. Your messages come back tomorrow! You can still make quizzes.</span>
             </p>

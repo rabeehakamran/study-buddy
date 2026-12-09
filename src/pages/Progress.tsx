@@ -86,8 +86,8 @@ export default function Progress() {
             label={streaks.current > 0 ? 'Streak flame, lit' : 'Streak flame, out'}
           />
           <div>
-            <div className="font-pixel text-6xl font-bold leading-none">{streaks.current}</div>
-            <div className="font-pixel text-lg text-primary">day streak</div>
+            <div className="font-display text-6xl font-bold leading-none">{streaks.current}</div>
+            <div className="font-display text-lg text-primary">day streak</div>
           </div>
         </div>
 
@@ -138,7 +138,7 @@ export default function Progress() {
 function Stat({ label, value }: { label: string; value: string }) {
   return (
     <div className="card p-4 text-center">
-      <div className="font-pixel text-3xl font-bold">{value}</div>
+      <div className="font-display text-3xl font-bold">{value}</div>
       <div className="text-xs text-muted">{label}</div>
     </div>
   );

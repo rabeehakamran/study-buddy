@@ -1,10 +1,13 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { useNavigate } from 'react-router-dom';
+﻿import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth/AuthProvider';
+import { useProfile } from '../auth/ProfileProvider';
+import { levelLabel } from '../lib/education';
+import { getTextbooks } from '../lib/textbooks';
 import { supabase } from '../lib/supabase';
 import { useRows } from '../lib/useRows';
 import type { Subject } from '../lib/types';
-import { makeQuiz, type Quiz as QuizData, type QuizRequest } from '../lib/ai';
+import { makeQuiz, type MCQQuestion, type Quiz as QuizData, type QuizRequest } from '../lib/ai';
 import ErrorBanner from '../components/ErrorBanner';
 import PageHeader from '../components/PageHeader';
 import Mascot from '../pixel/Mascot';
@@ -31,9 +34,21 @@ export default function Quiz() {
   const prefsKey = `sb.quizprefs.${session!.user.id}`;
   const subjects = useRows<Subject>('subjects', 'position');
   const navigate = useNavigate();
+  const level = levelLabel(useProfile().profile);
+  const { profile } = useProfile();
+  const textbooks = getTextbooks(profile?.grade ?? null, profile?.board ?? null);
 
   const [setup, setSetup] = useState<Setup>(() => {
-    const base: Setup = { subjectId: '', subject: '', topic: '', grade: '', difficulty: 'medium', count: 5, language: 'english' };
+    const base: Setup = {
+      subjectId: '',
+      subject: '',
+      topic: '',
+      grade: '',
+      difficulty: 'medium',
+      count: 5,
+      language: 'english',
+      questionType: 'mcq',
+    };
     try {
       return { ...base, ...JSON.parse(localStorage.getItem(prefsKey) ?? '{}'), topic: '' };
     } catch {
@@ -44,7 +59,10 @@ export default function Quiz() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [index, setIndex] = useState(0);
-  const [answers, setAnswers] = useState<(number | null)[]>([]);
+  // MCQ: number | null per question. Subjective: string per question.
+  const [mcqAnswers, setMcqAnswers] = useState<(number | null)[]>([]);
+  const [subjAnswers, setSubjAnswers] = useState<string[]>([]);
+  const [revealed, setRevealed] = useState<boolean[]>([]);
   const [finished, setFinished] = useState(false);
   const [history, setHistory] = useState<Result[]>([]);
   const abortRef = useRef<AbortController | null>(null);
@@ -67,9 +85,7 @@ export default function Quiz() {
     if (!subject.trim() && !setup.topic.trim()) return setError('Pick a subject or type a topic first.');
     try {
       localStorage.setItem(prefsKey, JSON.stringify({ ...setup, topic: '' }));
-    } catch {
-      /* ignore */
-    }
+    } catch { /* ignore */ }
     setError(null);
     setLoading(true);
     const ctrl = new AbortController();
@@ -78,7 +94,9 @@ export default function Quiz() {
       const q = await makeQuiz({ ...setup, subject }, ctrl.signal);
       setQuiz(q);
       setIndex(0);
-      setAnswers(q.questions.map(() => null));
+      setMcqAnswers(q.questions.map(() => null));
+      setSubjAnswers(q.questions.map(() => ''));
+      setRevealed(q.questions.map(() => false));
       setFinished(false);
     } catch (e) {
       if ((e as Error).name !== 'AbortError') setError((e as Error).message);
@@ -87,16 +105,31 @@ export default function Quiz() {
     }
   }
 
-  function choose(option: number) {
-    if (answers[index] !== null) return;
-    setAnswers((a) => a.map((v, i) => (i === index ? option : v)));
+  // ── MCQ helpers ──
+  function chooseMCQ(option: number) {
+    if (mcqAnswers[index] !== null) return;
+    setMcqAnswers((a) => a.map((v, i) => (i === index ? option : v)));
   }
 
+  // ── Subjective helpers ──
+  function revealSubjective() {
+    setRevealed((r) => r.map((v, i) => (i === index ? true : v)));
+  }
+
+  // ── Advance / finish ──
   async function next() {
     if (!quiz) return;
     if (index < quiz.questions.length - 1) return setIndex(index + 1);
     setFinished(true);
-    const score = quiz.questions.filter((q, i) => answers[i] === q.answer_index).length;
+
+    // Score = MCQ correct answers only (subjective are self-assessed)
+    const mcqQs = quiz.questions.filter((q): q is MCQQuestion => q.type === 'mcq');
+    const score = mcqQs.filter((q) => {
+      const globalIdx = quiz.questions.indexOf(q);
+      return mcqAnswers[globalIdx] === q.answer_index;
+    }).length;
+    const total = quiz.questions.length;
+
     const { data, error } = await supabase
       .from('quiz_results')
       .insert({
@@ -106,22 +139,30 @@ export default function Quiz() {
         title: quiz.title.slice(0, 120),
         difficulty: setup.difficulty,
         score,
-        total: quiz.questions.length,
+        total,
       })
       .select()
       .single();
-    if (error) setError(`Couldn’t save your score: ${error.message}`);
+    if (error) setError(`Couldn't save your score: ${error.message}`);
     else setHistory((h) => [data as Result, ...h].slice(0, 8));
   }
 
   function askBuddy(qi: number) {
     if (!quiz) return;
     const q = quiz.questions[qi];
-    const mine = answers[qi];
-    const prompt =
-      `I got this quiz question wrong:\n\n"${q.question}"\n\n` +
-      `I chose: ${mine !== null ? q.options[mine] : '(no answer)'}\n` +
-      `Correct answer: ${q.options[q.answer_index]}\n\nCan you explain it simply?`;
+    let prompt = '';
+    if (q.type === 'mcq') {
+      const mine = mcqAnswers[qi];
+      prompt =
+        `I got this quiz question wrong:\n\n"${q.question}"\n\n` +
+        `I chose: ${mine !== null ? q.options[mine] : '(no answer)'}\n` +
+        `Correct answer: ${q.options[q.answer_index]}\n\nCan you explain it simply?`;
+    } else {
+      prompt =
+        `I attempted this question:\n\n"${q.question}"\n\n` +
+        `My answer: ${subjAnswers[qi] || '(blank)'}\n` +
+        `Model answer: ${q.model_answer}\n\nCan you tell me what I got right, what I missed, and how to improve?`;
+    }
     navigate('/tutor', { state: { prompt } });
   }
 
@@ -130,43 +171,52 @@ export default function Quiz() {
     setFinished(false);
   }
 
-  // ---------- Loading ----------
+  // ── Loading ──
   if (loading) {
     return (
       <div className="card mx-auto flex max-w-lg flex-col items-center gap-4 p-10 text-center">
         <Mascot mood="focus" className="w-24" />
-        <p className="font-display animate-twinkle text-2xl">Buddy is writing &amp; double-checking your quiz…</p>
-        <p className="text-sm text-muted">Every answer gets checked twice, so this takes a little while ✏️</p>
-        <button className="btn btn-ghost" onClick={() => abortRef.current?.abort()}>
-          Cancel
-        </button>
+        <p className="font-display animate-twinkle text-2xl">Buddy is writing your quiz…</p>
+        <p className="text-sm text-muted">
+          {setup.questionType === 'mcq'
+            ? 'Every answer gets checked twice, so this takes a little while ✏️'
+            : 'Writing thoughtful questions just for you ✏️'}
+        </p>
+        <button className="btn btn-ghost" onClick={() => abortRef.current?.abort()}>Cancel</button>
       </div>
     );
   }
 
-  // ---------- Results ----------
+  // ── Results ──
   if (quiz && finished) {
-    const score = quiz.questions.filter((q, i) => answers[i] === q.answer_index).length;
-    const pct = score / quiz.questions.length;
+    const mcqQs = quiz.questions.filter((q): q is MCQQuestion => q.type === 'mcq');
+    const mcqScore = mcqQs.filter((q) => mcqAnswers[quiz.questions.indexOf(q)] === q.answer_index).length;
+    const hasSubjective = quiz.questions.some((q) => q.type === 'subjective');
+    const pct = mcqQs.length > 0 ? mcqScore / mcqQs.length : 1;
     const mood: Mood = pct >= 0.7 ? 'happy' : pct >= 0.4 ? 'focus' : 'sad';
     const message =
-      pct === 1 ? 'PERFECT SCORE! You’re a genius 🌟' : pct >= 0.7 ? 'Amazing job! 🎉' : pct >= 0.4 ? 'Good try! Practice makes perfect 💪' : 'That was a tough one. Let’s learn it together 💜';
+      hasSubjective && mcqQs.length === 0
+        ? 'Great effort on the written questions! 📝'
+        : pct === 1
+          ? `PERFECT SCORE! You're a genius 🌟`
+          : pct >= 0.7
+            ? 'Amazing job! 🎉'
+            : pct >= 0.4
+              ? 'Good try! Practice makes perfect 💪'
+              : `That was a tough one. Let's learn it together 💜`;
+
     return (
       <div className="mx-auto max-w-3xl space-y-6">
         <ErrorBanner message={error} onClose={() => setError(null)} />
         <section className="card flex flex-col items-center gap-3 p-8 text-center">
           <Mascot mood={mood} className="w-24" />
-          <div className="font-display text-6xl font-bold">
-            {score}/{quiz.questions.length}
-          </div>
+          {mcqQs.length > 0 && (
+            <div className="font-display text-6xl font-bold">{mcqScore}/{mcqQs.length}</div>
+          )}
           <p className="font-display text-xl text-primary">{message}</p>
           <div className="mt-2 flex flex-wrap justify-center gap-2">
-            <button className="btn btn-primary" onClick={() => start()}>
-              Another quiz on this ✨
-            </button>
-            <button className="btn btn-ghost" onClick={reset}>
-              New topic
-            </button>
+            <button className="btn btn-primary" onClick={() => start()}>Another quiz on this ✨</button>
+            <button className="btn btn-ghost" onClick={reset}>New topic</button>
           </div>
         </section>
 
@@ -174,16 +224,33 @@ export default function Quiz() {
           <h2 className="mb-3 text-xl font-bold">Review</h2>
           <ol className="space-y-4">
             {quiz.questions.map((q, i) => {
-              const right = answers[i] === q.answer_index;
+              if (q.type === 'subjective') {
+                return (
+                  <li key={i} className="bg-surface-2 p-3 space-y-2">
+                    <p className="font-semibold">📝 {i + 1}. {q.question}</p>
+                    <div>
+                      <p className="text-xs font-semibold text-muted uppercase tracking-wide mb-1">Your answer</p>
+                      <p className="text-sm">{subjAnswers[i] || <span className="text-muted italic">Left blank</span>}</p>
+                    </div>
+                    <div>
+                      <p className="text-xs font-semibold text-primary uppercase tracking-wide mb-1">Model answer</p>
+                      <p className="text-sm">{q.model_answer}</p>
+                    </div>
+                    <p className="text-sm text-muted">{q.explanation}</p>
+                    <button className="mt-1 text-sm font-semibold text-primary" onClick={() => askBuddy(i)}>
+                      Ask Buddy to check my answer 💬
+                    </button>
+                  </li>
+                );
+              }
+              const right = mcqAnswers[i] === q.answer_index;
               return (
                 <li key={i} className="bg-surface-2 p-3">
-                  <p className="font-semibold">
-                    {right ? '✅' : '❌'} {i + 1}. {q.question}
-                  </p>
-                  {!right && answers[i] !== null && <p className="mt-1 text-sm text-danger">Your answer: {q.options[answers[i]!]}</p>}
-                  <p className="mt-1 text-sm">
-                    Correct: <b className="text-primary">{q.options[q.answer_index]}</b>
-                  </p>
+                  <p className="font-semibold">{right ? '✅' : '❌'} {i + 1}. {q.question}</p>
+                  {!right && mcqAnswers[i] !== null && (
+                    <p className="mt-1 text-sm text-danger">Your answer: {q.options[mcqAnswers[i]!]}</p>
+                  )}
+                  <p className="mt-1 text-sm">Correct: <b className="text-primary">{q.options[q.answer_index]}</b></p>
                   <p className="mt-1 text-sm text-muted">{q.explanation}</p>
                   {!right && (
                     <button className="mt-2 text-sm font-semibold text-primary" onClick={() => askBuddy(i)}>
@@ -199,41 +266,87 @@ export default function Quiz() {
     );
   }
 
-  // ---------- Playing ----------
+  // ── Playing ──
   if (quiz) {
     const q = quiz.questions[index];
-    const picked = answers[index];
+    const isLast = index === quiz.questions.length - 1;
+
+    // ── Subjective question card ──
+    if (q.type === 'subjective') {
+      const isRevealed = revealed[index];
+      return (
+        <div className="mx-auto max-w-3xl space-y-4">
+          <QuizHeader quiz={quiz} index={index} progressItems={quiz.questions.map((_, i) => revealed[i] || i < index)} onReset={reset} />
+          <p className="text-sm text-muted">Question {index + 1} of {quiz.questions.length} · Written answer</p>
+
+          <section className="card space-y-4 p-6">
+            <div className="flex items-center gap-2">
+              <span className="bg-primary-soft text-primary text-xs font-bold px-2 py-0.5 rounded">Written</span>
+            </div>
+            <p className="font-display text-2xl leading-snug" dir="auto">{q.question}</p>
+
+            <label className="flex flex-col gap-1 text-sm font-semibold">
+              Your answer
+              <textarea
+                className="input min-h-28 resize-y text-sm font-normal"
+                placeholder="Write your answer here…"
+                value={subjAnswers[index]}
+                onChange={(e) => setSubjAnswers((a) => a.map((v, i) => (i === index ? e.target.value : v)))}
+                disabled={isRevealed}
+                dir="auto"
+              />
+            </label>
+
+            {!isRevealed ? (
+              <button className="btn btn-primary" onClick={revealSubjective}>
+                Show model answer
+              </button>
+            ) : (
+              <>
+                <div className="bg-primary-soft p-3 space-y-2">
+                  <div className="flex items-start gap-3">
+                    <Mascot mood="happy" className="w-10 shrink-0" />
+                    <div className="flex-1 text-sm" dir="auto">
+                      <p className="font-display text-lg mb-1">Model answer</p>
+                      <p className="mb-2">{q.model_answer}</p>
+                      <p className="text-muted">{q.explanation}</p>
+                    </div>
+                  </div>
+                  <button className="text-sm font-semibold text-primary" onClick={() => askBuddy(index)}>
+                    Ask Buddy to check my answer 💬
+                  </button>
+                </div>
+                <button className="btn btn-primary" onClick={next} autoFocus>
+                  {isLast ? 'See my results' : 'Next →'}
+                </button>
+              </>
+            )}
+          </section>
+        </div>
+      );
+    }
+
+    // ── MCQ question card ──
+    const mcqQ = q as MCQQuestion;
+    const picked = mcqAnswers[index];
     const answered = picked !== null;
-    const correctSoFar = quiz.questions.filter((qq, i) => answers[i] === qq.answer_index).length;
+    const correctSoFar = quiz.questions
+      .filter((qq): qq is MCQQuestion => qq.type === 'mcq')
+      .filter((qq) => mcqAnswers[quiz.questions.indexOf(qq)] === qq.answer_index).length;
+
     return (
       <div className="mx-auto max-w-3xl space-y-4">
-        <div className="flex items-center justify-between gap-3">
-          <h1 className="text-2xl font-bold">{quiz.title}</h1>
-          <button className="btn btn-ghost text-sm" onClick={() => confirm('Quit this quiz? Your answers won’t be saved.') && reset()}>
-            Quit
-          </button>
-        </div>
-        <div className="flex gap-1" role="progressbar" aria-valuemin={1} aria-valuemax={quiz.questions.length} aria-valuenow={index + 1}>
-          {quiz.questions.map((qq, i) => (
-            <div
-              key={i}
-              className={`h-3 flex-1 ${
-                answers[i] === null ? (i === index ? 'bg-primary-soft' : 'bg-surface-2') : answers[i] === qq.answer_index ? 'bg-emerald-400' : 'bg-danger'
-              }`}
-            />
-          ))}
-        </div>
+        <QuizHeader quiz={quiz} index={index} progressItems={quiz.questions.map((qq, i) => qq.type === 'mcq' ? mcqAnswers[i] !== null : revealed[i])} onReset={reset} />
         <p className="text-sm text-muted">
-          Question {index + 1} of {quiz.questions.length} · {correctSoFar} correct so far
+          Question {index + 1} of {quiz.questions.length}
+          {quiz.questions.some((q) => q.type === 'mcq') && ` · ${correctSoFar} correct so far`}
         </p>
 
         <section className="card space-y-4 p-6">
-          <p className="font-display text-2xl leading-snug" dir="auto">
-            {q.question}
-          </p>
+          <p className="font-display text-2xl leading-snug" dir="auto">{mcqQ.question}</p>
           <div className="grid gap-2">
-            {q.options.map((opt, oi) => {
-              const isRight = oi === q.answer_index;
+            {mcqQ.options.map((opt, oi) => {
+              const isRight = oi === mcqQ.answer_index;
               const isPicked = oi === picked;
               const style = !answered
                 ? 'bg-surface-2 hover:bg-primary-soft'
@@ -245,7 +358,7 @@ export default function Quiz() {
               return (
                 <button
                   key={oi}
-                  onClick={() => choose(oi)}
+                  onClick={() => chooseMCQ(oi)}
                   disabled={answered}
                   dir="auto"
                   className={`flex items-center gap-3 p-3 text-left transition ${style}`}
@@ -261,13 +374,13 @@ export default function Quiz() {
 
           {answered && (
             <div className="flex flex-wrap items-start gap-3 bg-primary-soft p-3" role="status">
-              <Mascot mood={picked === q.answer_index ? 'happy' : 'sad'} className="w-10 shrink-0" />
+              <Mascot mood={picked === mcqQ.answer_index ? 'happy' : 'sad'} className="w-10 shrink-0" />
               <div className="flex-1 text-sm" dir="auto">
-                <p className="font-display text-lg">{picked === q.answer_index ? 'Correct! 🎉' : 'Not quite!'}</p>
-                <p>{q.explanation}</p>
+                <p className="font-display text-lg">{picked === mcqQ.answer_index ? 'Correct! 🎉' : 'Not quite!'}</p>
+                <p>{mcqQ.explanation}</p>
               </div>
               <button className="btn btn-primary self-center" onClick={next} autoFocus>
-                {index < quiz.questions.length - 1 ? 'Next →' : 'See my score'}
+                {isLast ? 'See my score' : 'Next →'}
               </button>
             </div>
           )}
@@ -276,12 +389,12 @@ export default function Quiz() {
     );
   }
 
-  // ---------- Setup ----------
+  // ── Setup form ──
   return (
     <div className="space-y-6">
       <PageHeader
         title="Quiz time"
-        subtitle="Buddy makes a quiz on anything you’re studying ✨"
+        subtitle="Buddy makes a quiz on anything you're studying ✨"
         art={<PixelArt rows={QUESTION} palette={QUESTION_PALETTE} className="w-full" />}
       />
       <ErrorBanner message={error} onClose={() => setError(null)} />
@@ -294,9 +407,7 @@ export default function Quiz() {
               <select className="input" value={setup.subjectId} onChange={(e) => setSetup({ ...setup, subjectId: e.target.value })}>
                 <option value="">Other (type below)</option>
                 {subjects.rows.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.name}
-                  </option>
+                  <option key={s.id} value={s.id}>{s.name}</option>
                 ))}
               </select>
             </label>
@@ -323,16 +434,28 @@ export default function Quiz() {
               maxLength={120}
             />
           </label>
-          <label className="flex flex-col gap-1 text-sm font-semibold">
-            Your class / grade (optional)
-            <input
-              className="input"
-              placeholder="e.g. Grade 8, O Levels, Matric"
-              value={setup.grade}
-              onChange={(e) => setSetup({ ...setup, grade: e.target.value })}
-              maxLength={40}
-            />
-          </label>
+          <p className="bg-surface-2 px-3 py-2 text-sm">
+            {level ? (
+              <>Level: <b className="text-primary">{level}</b>{' '}
+                <Link to="/profile" className="text-muted underline">change</Link>
+              </>
+            ) : (
+              <>🎒 Add your class and board on your{' '}
+                <Link to="/profile" className="font-semibold text-primary">Profile</Link>{' '}
+                so questions match your syllabus.</>
+            )}
+          </p>
+
+          {/* Question type */}
+          <Segmented
+            label="Question type"
+            value={setup.questionType}
+            options={[
+              ['mcq', 'Multiple choice 🔤'],
+              ['subjective', 'Written / subjective 📝'],
+            ]}
+            onChange={(v) => setSetup({ ...setup, questionType: v as 'mcq' | 'subjective' })}
+          />
 
           <Segmented
             label="Difficulty"
@@ -360,6 +483,12 @@ export default function Quiz() {
             onChange={(v) => setSetup({ ...setup, language: v })}
           />
 
+          {setup.questionType === 'subjective' && (
+            <p className="bg-surface-2 px-3 py-2 text-sm text-muted">
+              📝 Written questions have no A/B/C/D options. You write your own answer, then Buddy shows the model answer so you can compare.
+            </p>
+          )}
+
           <button className="btn btn-primary w-full text-lg">Make my quiz ✨</button>
         </form>
 
@@ -375,22 +504,88 @@ export default function Quiz() {
                     <div className="truncate font-semibold">{r.title || r.topic || r.subject_name || 'Quiz'}</div>
                     <div className="truncate text-xs text-muted">
                       {[r.subject_name, r.difficulty, new Date(r.created_at).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })]
-                        .filter(Boolean)
-                        .join(' · ')}
+                        .filter(Boolean).join(' · ')}
                     </div>
                   </div>
-                  <span className="font-display text-lg">
-                    {r.score}/{r.total}
-                  </span>
+                  <span className="font-display text-lg">{r.score}/{r.total}</span>
                 </li>
               ))}
             </ul>
           )}
         </section>
+
+        {textbooks.length > 0 && (
+          <section className="card p-4">
+            <h2 className="mb-1 text-xl font-bold">📚 Your textbooks</h2>
+            <p className="mb-3 text-xs text-muted">Official PDFs for your class — open and study alongside your quiz!</p>
+            <ul className="space-y-1.5">
+              {textbooks.map((b) => (
+                <li key={b.url}>
+                  <a
+                    href={b.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex items-center gap-2 text-sm text-primary hover:underline"
+                  >
+                    <span>📖</span>
+                    <span className="flex-1 truncate">{b.subject} — {b.title.replace(/\(.*?\)/g, '').trim()}</span>
+                    <span className="shrink-0 text-xs text-muted">↗</span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
       </div>
     </div>
   );
 }
+
+// ─── Shared quiz header (progress bar + quit) ───
+
+function QuizHeader({
+  quiz,
+  index,
+  progressItems,
+  onReset,
+}: {
+  quiz: QuizData;
+  index: number;
+  progressItems: boolean[];
+  onReset: () => void;
+}) {
+  return (
+    <>
+      <div className="flex items-center justify-between gap-3">
+        <h1 className="text-2xl font-bold">{quiz.title}</h1>
+        <button
+          className="btn btn-ghost text-sm"
+          onClick={() => confirm(`Quit this quiz? Your answers won't be saved.`) && onReset()}
+        >
+          Quit
+        </button>
+      </div>
+      <div className="flex gap-1" role="progressbar" aria-valuemin={1} aria-valuemax={quiz.questions.length} aria-valuenow={index + 1}>
+        {quiz.questions.map((q, i) => (
+          <div
+            key={i}
+            className={`h-3 flex-1 ${
+              progressItems[i]
+                ? q.type === 'mcq'
+                  ? 'bg-emerald-400'
+                  : 'bg-primary'
+                : i === index
+                  ? 'bg-primary-soft'
+                  : 'bg-surface-2'
+            }`}
+          />
+        ))}
+      </div>
+    </>
+  );
+}
+
+// ─── Segmented control ───
 
 function Segmented<T extends string>({
   label,

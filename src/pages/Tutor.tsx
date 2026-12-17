@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth/AuthProvider';
+import { useProfile } from '../auth/ProfileProvider';
+import { levelLabel } from '../lib/education';
 import { useRows } from '../lib/useRows';
 import type { Subject } from '../lib/types';
 import { getChatUsage, LimitReachedError, streamChat, type ChatMessage, type ChatUsage } from '../lib/ai';
@@ -25,6 +27,7 @@ export default function Tutor() {
   const subjects = useRows<Subject>('subjects', 'position');
   const location = useLocation();
   const navigate = useNavigate();
+  const level = levelLabel(useProfile().profile);
 
   const [messages, setMessages] = useState<ChatMessage[]>(() => {
     try {
@@ -180,6 +183,17 @@ export default function Tutor() {
             {name || 'Any'}
           </button>
         ))}
+        <span className="ml-auto text-xs text-muted">
+          {level ? (
+            <>
+              Buddy knows you’re in <b className="text-primary">{level}</b>
+            </>
+          ) : (
+            <Link to="/profile" className="text-primary">
+              🎒 Tell Buddy your class
+            </Link>
+          )}
+        </span>
       </div>
 
       <section className="card flex h-[calc(100dvh-290px)] min-h-[380px] flex-col">

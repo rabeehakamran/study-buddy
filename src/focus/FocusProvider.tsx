@@ -98,6 +98,15 @@ function useFocusState(userId: string) {
     if (!saved?.id) return; // too short to count
     if (new Date(saved.started_at).getTime() >= startOfToday().getTime()) setToday((r) => [saved, ...r]);
     if (saved.completed) setJustDone({ ...f, focusSeconds: saved.focus_seconds });
+    // Fire-and-forget: award a streak freeze token if today's total reached 3 h.
+    // Silently ignores errors (migration 009 may not be deployed yet).
+    void (async () => {
+      try {
+        await supabase.rpc('maybe_award_freeze', { tz: Intl.DateTimeFormat().resolvedOptions().timeZone });
+      } catch {
+        // 009 not deployed yet — ignore
+      }
+    })();
   }
 
   const pomo = usePomodoro(userId, saveSession, beginOnServer);

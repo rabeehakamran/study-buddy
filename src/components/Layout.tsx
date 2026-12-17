@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
-import { displayName, useAuth } from '../auth/AuthProvider';
+import { useAuth } from '../auth/AuthProvider';
+import { useProfile } from '../auth/ProfileProvider';
 import { supabase } from '../lib/supabase';
 import PixelArt from '../pixel/PixelArt';
 import { MASCOT_PALETTE, mascotRows } from '../pixel/sprites';
@@ -14,15 +15,17 @@ const links = [
   { to: '/timetable', label: 'Timetable', icon: '📅', end: false },
   { to: '/tutor', label: 'Ask Buddy', icon: '💬', end: false },
   { to: '/quiz', label: 'Quiz', icon: '✨', end: false },
+  { to: '/plan', label: 'Plan', icon: '🗺️', end: false },
   { to: '/progress', label: 'Progress', icon: '🔥', end: false },
   { to: '/friends', label: 'Friends', icon: '🏆', end: false },
 ];
 
 const linkClass = ({ isActive }: { isActive: boolean }) =>
-  `font-display px-3 py-1.5 text-base ${isActive ? 'bg-primary-soft text-primary' : 'text-muted hover:text-ink'}`;
+  `font-display px-2 py-1.5 text-base xl:px-3 ${isActive ? 'bg-primary-soft text-primary' : 'text-muted hover:text-ink'}`;
 
 export default function Layout() {
   const { session } = useAuth();
+  const { name } = useProfile();
   const [menuOpen, setMenuOpen] = useState(false);
   const { pathname } = useLocation();
 
@@ -50,10 +53,16 @@ export default function Layout() {
 
             <div className="ml-auto flex items-center gap-2 text-sm">
               <TimerChip />
-              <span className="hidden text-muted lg:inline">Hi, {displayName(session)}</span>
-              <button className="btn btn-ghost hidden lg:inline-flex" onClick={() => supabase.auth.signOut()}>
-                Sign out
-              </button>
+              <NavLink
+                to="/profile"
+                title="Your profile"
+                className={({ isActive }) =>
+                  `hidden max-w-40 items-center gap-1.5 px-2.5 py-1.5 lg:flex ${isActive ? 'bg-primary-soft text-primary' : 'bg-surface-2 text-ink hover:bg-primary-soft'}`
+                }
+              >
+                <span aria-hidden>👤</span>
+                <span className="truncate font-semibold">{name}</span>
+              </NavLink>
               {/* Phone / tablet: menu button */}
               <button
                 className="btn btn-ghost px-3 lg:hidden"
@@ -77,7 +86,11 @@ export default function Layout() {
                 ))}
               </div>
               <div className="mt-3 flex items-center justify-between border-t-[3px] border-line pt-3 text-sm">
-                <span className="text-muted">Hi, {displayName(session)} 🎀</span>
+                <NavLink to="/profile" className="flex min-w-0 items-center gap-2 font-semibold text-primary">
+                  <span aria-hidden>👤</span>
+                  <span className="truncate">{name}</span>
+                  <span className="shrink-0 text-xs font-normal text-muted">· Profile</span>
+                </NavLink>
                 <button className="btn btn-ghost" onClick={() => supabase.auth.signOut()}>
                   Sign out
                 </button>

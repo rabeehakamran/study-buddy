@@ -10,11 +10,14 @@ Timetable, tasks, pomodoro with face presence, AI tutor, streaks and a friends l
 - [x] Pixel illustrations on every page, Buddy's daily affirmations on Today
 - [x] **Phase 5:** "Ask Buddy" AI tutor (streaming, English/Hinglish/Urdu) + interactive AI quizzes (Groq)
 - [x] Reskin: black + purple pixel style, Buddy the cat mascot
+- [x] **Profile** (name, class, board, stream, password) — Ask Buddy and quizzes follow the student's level and syllabus
+- [x] **Study plan**: exam date + how each subject is going + free hours → a week-by-week plan with goals, one click to fill the timetable
+- [ ] Later: upload textbook PDFs so quizzes and answers come from the student's own book
 
 ## Setup (one time)
 
 1. **Create a free Supabase project** at https://supabase.com → New project.
-2. **Create the tables:** in the dashboard open **SQL Editor → New query**, paste `supabase/001_phase1.sql`, click **Run**. Then do the same with `002_pomodoro.sql`, `003_presence.sql`, `004_streaks_groups.sql`, `005_quizzes.sql` and `006_ai_limits.sql` (in order).
+2. **Create the tables:** in the dashboard open **SQL Editor → New query**, paste `supabase/001_phase1.sql`, click **Run**. Then do the same with `002_pomodoro.sql`, `003_presence.sql`, `004_streaks_groups.sql`, `005_quizzes.sql`, `006_ai_limits.sql`, `007_security.sql` and `008_profile_plans.sql` (in order).
 3. **Copy your keys:** open **Project Settings → API** (or the **Connect** button), then copy the *Project URL* and the *publishable* (or *anon*) key.
 4. In this folder, copy `.env.example` to `.env` and paste those two values in.
 5. *(Optional, makes testing easier)* **Authentication → Sign In / Providers → Email**: turn off "Confirm email" so sign-up logs you straight in.
@@ -45,6 +48,16 @@ Open the link it prints (usually http://localhost:5173).
    and "forgot password" emails point to the right place. The `/**` matters: reset links go to `/?reset=1`.
 
 To update the live site later: `npx vercel --prod --yes`.
+
+## Profile & study plans
+
+Run `supabase/008_profile_plans.sql` **before** deploying this version (it adds class/board/stream to profiles,
+the `study_plans` table and the daily plan count).
+
+- Each student can make 3 plans a day (`PLAN_DAILY_LIMIT`), and the whole app 60 a day (`GLOBAL_DAILY_PLANS`).
+- The server splits the time until the exam into up to 12 stages, asks the AI for a weekly routine + goals per stage,
+  then checks the answer (only the student's subjects, 15–120 min blocks, never more than the hours she gave, rest day kept free).
+- Plans are saved per student with row security; ticking goals only touches her own plan.
 
 ## Security & guardrails
 

@@ -1,10 +1,11 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import { useRows } from '../lib/useRows';
 import { DAYS, type Slot, type Subject, type Task } from '../lib/types';
 import { daysFromToday, fmtTime, sortTasks, todayIndex } from '../lib/format';
-import { displayName, useAuth } from '../auth/AuthProvider';
+import { useProfile } from '../auth/ProfileProvider';
+import { currentStageIndex, goalKey, isUsablePlan, type StudyPlan } from '../lib/plan';
 import ErrorBanner from '../components/ErrorBanner';
 import { TaskRow } from './Subjects';
 import Mascot from '../pixel/Mascot';
@@ -15,13 +16,23 @@ import { useDailyTotals } from '../lib/stats';
 import { quoteOfTheDay } from '../lib/quotes';
 
 export default function Dashboard() {
-  const { session } = useAuth();
+  const { name, profile, loading: profileLoading } = useProfile();
   const subjects = useRows<Subject>('subjects', 'position');
   const slots = useRows<Slot>('timetable_slots', 'start_time');
   const tasks = useRows<Task>('tasks', 'created_at');
   const [error, setError] = useState<string | null>(null);
   const [quoteOffset, setQuoteOffset] = useState(0);
   const { streaks } = useDailyTotals(400);
+  const [plan, setPlan] = useState<StudyPlan | null>(null);
+
+  useEffect(() => {
+    supabase
+      .from('study_plans')
+      .select('*')
+      .order('created_at', { ascending: false })
+      .limit(1)
+      .then(({ data }) => setPlan(data?.[0] && isUsablePlan(data[0]) ? data[0] : null)); // no plan / not set up yet: just hide the card
+  }, []);
 
   const today = todayIndex();
   const subjectById = new Map(subjects.rows.map((s) => [s.id, s]));
@@ -47,7 +58,7 @@ export default function Dashboard() {
       <section className="card overflow-hidden">
         <div className="flex flex-wrap items-center gap-6 px-6 pt-6">
           <div className="flex-1">
-            <h1 className="text-3xl font-bold sm:text-4xl">Hi {displayName(session)}!</h1>
+            <h1 className="text-3xl font-bold sm:text-4xl">Hi {name}!</h1>
             <p className="text-muted">Happy {DAYS[today]}! Here's your day.</p>
           </div>
           <Link
@@ -88,6 +99,22 @@ export default function Dashboard() {
       </section>
 
       <ErrorBanner message={error ?? subjects.error ?? slots.error ?? tasks.error} onClose={() => setError(null)} />
+
+      {!profileLoading && profile && !profile.grade && (
+        <Link to="/profile" className="card flex flex-wrap items-center gap-3 p-4 hover:bg-surface-2">
+          <span className="text-2xl" aria-hidden>
+            🎒
+          </span>
+          <span className="flex-1 text-sm">
+            <b className="font-display text-base">Which class are you in?</b>
+            <br />
+            <span className="text-muted">Tell Buddy your class and board so quizzes and answers match your syllabus.</span>
+          </span>
+          <span className="btn btn-primary">Add it</span>
+        </Link>
+      )}
+
+      {plan && <PlanCard plan={plan} />}
 
       {subjects.rows.length === 0 && (
         <div className="card p-6 text-center">
@@ -154,5 +181,34 @@ export default function Dashboard() {
         </section>
       </div>
     </div>
+  );
+}
+
+/** Countdown + this stage's goals, from the latest study plan. */
+function PlanCard({ plan }: { plan: StudyPlan }) {
+  const days = daysFromToday(plan.exam_date);
+  if (days < 0) return null;
+  const si = currentStageIndex(plan.plan.stages);
+  const stage = plan.plan.stages[si];
+  const done = new Set(plan.done);
+  const stageDone = stage ? stage.goals.filter((_, gi) => done.has(goalKey(si, gi))).length : 0;
+  return (
+    <Link to="/plan" className="card flex flex-wrap items-center gap-4 p-4 hover:bg-surface-2">
+      <div className="bg-primary-soft px-4 py-2 text-center">
+        <div className="font-display text-3xl font-bold leading-none text-primary">{days}</div>
+        <div className="text-xs">{days === 1 ? 'day' : 'days'}</div>
+      </div>
+      <div className="min-w-0 flex-1">
+        <div className="font-display text-lg font-bold">
+          {days === 0 ? `${plan.exam_name} is today! You’ve got this 💪` : `until ${plan.exam_name}`}
+        </div>
+        {stage && (
+          <div className="truncate text-sm text-muted" dir="auto">
+            {stage.label}: {stage.focus} · {stageDone}/{stage.goals.length} goals done
+          </div>
+        )}
+      </div>
+      <span className="text-sm font-semibold text-primary">Open plan →</span>
+    </Link>
   );
 }

@@ -1,7 +1,12 @@
 import { supabase } from './supabase';
+import type { PlanInputs, StudyPlan } from './plan';
 
 export type ChatMessage = { role: 'user' | 'assistant'; content: string };
-export type QuizQuestion = { question: string; options: string[]; answer_index: number; explanation: string };
+/** Multiple-choice question */
+export type MCQQuestion = { type: 'mcq'; question: string; options: string[]; answer_index: number; explanation: string };
+/** Short-answer / subjective question */
+export type SubjectiveQuestion = { type: 'subjective'; question: string; model_answer: string; explanation: string };
+export type QuizQuestion = MCQQuestion | SubjectiveQuestion;
 export type Quiz = { title: string; questions: QuizQuestion[] };
 export type QuizRequest = {
   subject: string;
@@ -10,6 +15,8 @@ export type QuizRequest = {
   difficulty: 'easy' | 'medium' | 'hard';
   count: 5 | 10;
   language: 'english' | 'roman' | 'urdu';
+  /** When true the quiz contains short-answer (subjective) questions instead of MCQ */
+  questionType: 'mcq' | 'subjective';
 };
 
 async function authHeaders(): Promise<Record<string, string>> {
@@ -84,6 +91,16 @@ export async function streamChat(
       }
     }
   }
+}
+
+/** Buddy makes (and saves) a study plan. Takes a while: the server sends keep-alive spaces first. */
+export async function makePlan(inputs: PlanInputs, signal?: AbortSignal): Promise<StudyPlan> {
+  const r = await fetch('/api/plan', { method: 'POST', headers: await authHeaders(), body: JSON.stringify(inputs), signal });
+  if (!r.ok) throw await errorFrom(r);
+  const data = (await r.json()) as { plan?: StudyPlan; error?: string };
+  if (data.error) throw new Error(data.error);
+  if (!data.plan) throw new Error('Buddy got confused making your plan. Try again 🐱');
+  return data.plan;
 }
 
 export async function makeQuiz(req: QuizRequest, signal?: AbortSignal): Promise<Quiz> {

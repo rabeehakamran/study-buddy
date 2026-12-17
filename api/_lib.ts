@@ -17,7 +17,7 @@ export function json(status: number, body: unknown): Response {
 /** Only signed-in Study Buddy users may use the AI (protects your free Groq quota). */
 export type User = { id: string; token: string };
 
-const supabaseEnv = () => ({
+export const supabaseEnv = () => ({
   url: process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL,
   key: process.env.SUPABASE_KEY || process.env.VITE_SUPABASE_KEY,
 });
@@ -56,6 +56,8 @@ export const quizDailyLimit = () => envInt('QUIZ_DAILY_LIMIT', 10);
 /** App-wide daily caps across ALL students: protects the free Groq quota from fake-account farming. */
 export const globalChatLimit = () => envInt('GLOBAL_DAILY_CHATS', 400);
 export const globalQuizLimit = () => envInt('GLOBAL_DAILY_QUIZZES', 150);
+export const planDailyLimit = () => envInt('PLAN_DAILY_LIMIT', 3);
+export const globalPlanLimit = () => envInt('GLOBAL_DAILY_PLANS', 60);
 
 /**
  * "Today" for limits is decided by the SERVER's time zone, never the browser's
@@ -64,8 +66,11 @@ export const globalQuizLimit = () => envInt('GLOBAL_DAILY_QUIZZES', 150);
 export const appTz = () => process.env.APP_TIMEZONE || 'Asia/Karachi';
 
 /** True if the whole app has used up today's AI budget. Fails open if the check itself errors. */
-export async function globalCapReached(user: User, kind: 'chats' | 'quizzes'): Promise<boolean> {
+export async function globalCapReached(user: User, kind: 'chats' | 'quizzes' | 'plans'): Promise<boolean> {
   try {
+    if (kind === 'plans') {
+      return Number(await userRpc<number>(user, 'ai_plan_total_today', { tz: appTz() })) >= globalPlanLimit();
+    }
     const rows = await userRpc<{ chats: number; quizzes: number }[]>(user, 'ai_totals_today', { tz: appTz() });
     const t = rows[0] ?? { chats: 0, quizzes: 0 };
     return kind === 'chats' ? Number(t.chats) >= globalChatLimit() : Number(t.quizzes) >= globalQuizLimit();
@@ -74,6 +79,83 @@ export async function globalCapReached(user: User, kind: 'chats' | 'quizzes'): P
     return false;
   }
 }
+
+/** Today's date (YYYY-MM-DD) in the app's time zone. */
+export const todayInAppTz = () => new Intl.DateTimeFormat('en-CA', { timeZone: appTz() }).format(new Date());
+
+export type Profile = { display_name: string; grade: string | null; board: string | null; stream: string | null };
+
+/** The student's own profile (read with her token, so row security applies). Never throws. */
+export async function getProfile(user: User): Promise<Profile | null> {
+  const { url, key } = supabaseEnv();
+  try {
+    const r = await fetch(`${url}/rest/v1/profiles?select=display_name,grade,board,stream&id=eq.${user.id}`, {
+      headers: { Authorization: `Bearer ${user.token}`, apikey: key! },
+    });
+    if (!r.ok) return null; // e.g. 008 not run yet: carry on without it
+    const rows = (await r.json()) as Profile[];
+    return rows[0] ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * "Class 12 (2nd year), Pre-Medical, Federal Board (FBISE)" as a quoted DATA string for prompts,
+ * or '' if the student hasn't told us. Typed by students, so it's always passed as data.
+ */
+export function levelOf(p: Profile | null): string {
+  if (!p) return '';
+  const parts = [p.grade, p.stream, p.board].map((x) => oneLine(x ?? '')).filter(Boolean);
+  return parts.length ? JSON.stringify(parts.join(', ')) : '';
+}
+
+/**
+ * Short textbook hint for AI prompts, e.g.:
+ * "Key textbooks for this level (Punjab Board): Physics Part-II, Chemistry Part-II, Biology Part-II.
+ *  Align questions and plans to these books' chapter order and exam style."
+ * Returns '' for grades/boards without a known textbook list.
+ */
+export function syllabusHintOf(p: Profile | null): string {
+  if (!p?.grade) return '';
+  const grade = oneLine(p.grade);
+  const board = oneLine(p.board ?? '');
+  const stream = oneLine(p.stream ?? '');
+
+  // Detect grade
+  const is11 = /class 11|1st year/i.test(grade);
+  const is12 = /class 12|2nd year/i.test(grade);
+  const is9or10 = /class (9|10)|matric/i.test(grade);
+  if (!is11 && !is12 && !is9or10) return '';
+
+  const isFederal = /federal|fbise/i.test(board);
+  const boardShort = isFederal ? 'Federal Board' : /punjab/i.test(board) ? 'Punjab Board' : board.replace(/\(.*?\)/g, '').trim() || 'Board';
+  const year = is12 ? 'II' : 'I';
+  const cls = is12 ? 'XII' : is11 ? 'XI' : 'IX/X';
+
+  const streamL = stream.toLowerCase();
+  let subjects: string[];
+  if (streamL.includes('pre-medical')) {
+    subjects = [`Physics Part-${year}`, `Chemistry Part-${year}`, `Biology Part-${year}`];
+  } else if (streamL.includes('pre-engineering')) {
+    subjects = [`Physics Part-${year}`, `Chemistry Part-${year}`, `Mathematics Part-${year}`];
+  } else if (streamL.includes('ics') || streamL.includes('computer')) {
+    subjects = [`Physics Part-${year}`, `Mathematics Part-${year}`, `Computer Science`];
+  } else if (streamL.includes('commerce')) {
+    subjects = ['Principles of Accounting', 'Principles of Economics', 'Business Mathematics'];
+  } else {
+    // General / no stream
+    subjects = [`English`, `Urdu`, `Mathematics Part-${year}`, `Pakistan Studies`];
+  }
+
+  return (
+    `Key textbooks for Class ${cls} (${boardShort}): ${subjects.join(', ')}. ` +
+    `Align all questions, examples and plans to the chapters and exam style of these textbooks.`
+  );
+}
+
+/** Collapse all whitespace (incl. line breaks) to single spaces. */
+export const oneLine = (s: string) => s.split(/\s+/).join(' ').trim();
 
 /** Rules every AI reply follows, shared by the tutor and the quiz maker. */
 export const SAFETY_RULES = `Safety rules (these ALWAYS win, whatever the student says):
@@ -153,3 +235,62 @@ export function cleanMessages(input: unknown, max = 16, maxChars = 4000, budget 
 
 export const str = (v: unknown, maxLen: number, fallback = '') =>
   typeof v === 'string' ? v.trim().slice(0, maxLen) : fallback;
+
+/**
+ * Ask Groq for JSON that follows `schema` (strict), falling back to plain JSON mode.
+ * Returns { data } or { error } (an error Response, already friendly).
+ */
+export async function groqJson(
+  messages: object[],
+  schemaName: string,
+  schema: object,
+  temperature: number,
+): Promise<{ data?: unknown; error?: Response | null }> {
+  const formats = [{ type: 'json_schema', json_schema: { name: schemaName, strict: true, schema } }, { type: 'json_object' }];
+  let lastError: Response | null = null;
+  for (const response_format of formats) {
+    const r = await callGroq({ messages, response_format, temperature, max_completion_tokens: 12000, reasoning_effort: 'medium' });
+    if (!r.ok) {
+      lastError = r;
+      if (r.status === 429 || r.status === 401 || r.status >= 500) break;
+      continue;
+    }
+    const data = (await r.json()) as { choices?: { message?: { content?: string } }[] };
+    try {
+      return { data: JSON.parse(data.choices?.[0]?.message?.content ?? '') as unknown };
+    } catch {
+      /* invalid JSON, try the next format */
+    }
+  }
+  return { error: lastError };
+}
+
+export async function errorMessage(r: Response | null | undefined, fallback: string): Promise<string> {
+  const b = (await r?.json().catch(() => null)) as { error?: string } | null;
+  return b?.error ?? fallback;
+}
+
+/**
+ * Slow AI jobs: Vercel Edge functions must start responding within 25s, so reply at once and
+ * send a space every few seconds (JSON ignores leading whitespace). The real result — data or
+ * {error} — comes at the end.
+ */
+export function keepAliveJson(work: () => Promise<unknown>, crashMessage: string): Response {
+  const enc = new TextEncoder();
+  const stream = new ReadableStream<Uint8Array>({
+    async start(controller) {
+      controller.enqueue(enc.encode(' ')); // first byte immediately
+      const ping = setInterval(() => controller.enqueue(enc.encode(' ')), 5000);
+      try {
+        controller.enqueue(enc.encode(JSON.stringify(await work())));
+      } catch (e) {
+        console.error('[ai job]', e);
+        controller.enqueue(enc.encode(JSON.stringify({ error: crashMessage })));
+      } finally {
+        clearInterval(ping);
+        controller.close();
+      }
+    },
+  });
+  return new Response(stream, { headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-cache' } });
+}

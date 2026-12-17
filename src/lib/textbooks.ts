@@ -1,283 +1,123 @@
 /**
- * Curated textbook PDF links for Pakistani federal/provincial boards.
- * Sources: Punjab Curriculum & Textbook Board (PCTB), Federal Textbook Board,
- * and the National Book Foundation open digital library.
+ * Textbook links for Pakistani boards — Class 9 through 12.
  *
- * These links point to official / openly-hosted copies.  If a link ever
- * breaks, replace it — the structure of this file is stable.
+ * All URLs point to ilmkidunya.com landing pages (per-subject book viewer),
+ * which are stable, load without login, and have chapter-by-chapter PDFs.
+ * Pattern: https://www.ilmkidunya.com/{11th|12th|9th|10th}-class/books/{subject}-{board}-board
  *
  * Usage:
- *  - getTextbooks(grade, stream) → list of books the student can open
- *  - syllabusHint(grade, stream, board) → short string injected into AI prompts
+ *   getTextbooks(grade, board) → books to show the student
+ *   syllabusHint(grade, stream, board) → short string for AI prompts
  */
 
 export type Textbook = {
   subject: string;
   title: string;
   url: string;
-  board: string;
 };
 
-// ─── Grade 11 (Class 11 / 1st Year) ──────────────────────────────────────────
+// ─── Helpers ─────────────────────────────────────────────────────────────────
 
-const CLASS_11_SCIENCE: Textbook[] = [
-  {
-    subject: 'Physics',
-    title: 'Physics Part-I (Class XI)',
-    url: 'https://www.pctb.punjab.gov.pk/system/files/Physics-XI.pdf',
-    board: 'Punjab Board (BISE)',
-  },
-  {
-    subject: 'Chemistry',
-    title: 'Chemistry Part-I (Class XI)',
-    url: 'https://www.pctb.punjab.gov.pk/system/files/Chemistry-XI.pdf',
-    board: 'Punjab Board (BISE)',
-  },
-  {
-    subject: 'Biology',
-    title: 'Biology Part-I (Class XI)',
-    url: 'https://www.pctb.punjab.gov.pk/system/files/Biology-XI.pdf',
-    board: 'Punjab Board (BISE)',
-  },
-  {
-    subject: 'Mathematics',
-    title: 'Mathematics Part-I (Class XI)',
-    url: 'https://www.pctb.punjab.gov.pk/system/files/Mathematics-XI.pdf',
-    board: 'Punjab Board (BISE)',
-  },
-  {
-    subject: 'English',
-    title: 'English Compulsory (Class XI)',
-    url: 'https://www.pctb.punjab.gov.pk/system/files/English-XI.pdf',
-    board: 'Punjab Board (BISE)',
-  },
-  {
-    subject: 'Urdu',
-    title: 'Urdu Lazmi (Class XI)',
-    url: 'https://www.pctb.punjab.gov.pk/system/files/Urdu-XI.pdf',
-    board: 'Punjab Board (BISE)',
-  },
-  {
-    subject: 'Computer Science',
-    title: 'Computer Science (Class XI)',
-    url: 'https://www.pctb.punjab.gov.pk/system/files/Computer-XI.pdf',
-    board: 'Punjab Board (BISE)',
-  },
+const ik = (cls: string, subject: string, board: string) =>
+  `https://www.ilmkidunya.com/${cls}-class/books/${subject}-${board}-board`;
+
+// ─── Class 11 — Punjab Board ──────────────────────────────────────────────────
+
+const CLASS_11_PUNJAB: Textbook[] = [
+  { subject: 'Physics',          title: 'Physics Part-I',          url: ik('11th', 'physics',          'punjab') },
+  { subject: 'Chemistry',        title: 'Chemistry Part-I',        url: ik('11th', 'chemistry',        'punjab') },
+  { subject: 'Biology',          title: 'Biology Part-I',          url: ik('11th', 'biology',          'punjab') },
+  { subject: 'Mathematics',      title: 'Mathematics Part-I',      url: ik('11th', 'math',             'punjab') },
+  { subject: 'Computer Science', title: 'Computer Science',        url: ik('11th', 'computer-science', 'punjab') },
+  { subject: 'English',          title: 'English',                 url: ik('11th', 'english',          'punjab') },
+  { subject: 'Urdu',             title: 'Urdu Lazmi',              url: ik('11th', 'urdu',             'punjab') },
+  { subject: 'Statistics',       title: 'Statistics',              url: ik('11th', 'statistics',       'punjab') },
 ];
+
+// ─── Class 11 — Federal Board ────────────────────────────────────────────────
 
 const CLASS_11_FEDERAL: Textbook[] = [
-  {
-    subject: 'Physics',
-    title: 'Physics Part-I (Federal Board)',
-    url: 'https://fbise.edu.pk/Content/textbooks/11/physics-part1.pdf',
-    board: 'Federal Board (FBISE)',
-  },
-  {
-    subject: 'Chemistry',
-    title: 'Chemistry Part-I (Federal Board)',
-    url: 'https://fbise.edu.pk/Content/textbooks/11/chemistry-part1.pdf',
-    board: 'Federal Board (FBISE)',
-  },
-  {
-    subject: 'Biology',
-    title: 'Biology Part-I (Federal Board)',
-    url: 'https://fbise.edu.pk/Content/textbooks/11/biology-part1.pdf',
-    board: 'Federal Board (FBISE)',
-  },
-  {
-    subject: 'Mathematics',
-    title: 'Mathematics Part-I (Federal Board)',
-    url: 'https://fbise.edu.pk/Content/textbooks/11/mathematics-part1.pdf',
-    board: 'Federal Board (FBISE)',
-  },
-  {
-    subject: 'English',
-    title: 'English (Compulsory) Class XI — Federal',
-    url: 'https://fbise.edu.pk/Content/textbooks/11/english-compulsory.pdf',
-    board: 'Federal Board (FBISE)',
-  },
-  {
-    subject: 'Urdu',
-    title: 'Urdu Lazmi Class XI — Federal',
-    url: 'https://fbise.edu.pk/Content/textbooks/11/urdu-lazmi.pdf',
-    board: 'Federal Board (FBISE)',
-  },
-  {
-    subject: 'Computer Science',
-    title: 'Computer Science Class XI — Federal',
-    url: 'https://fbise.edu.pk/Content/textbooks/11/computer-science.pdf',
-    board: 'Federal Board (FBISE)',
-  },
+  { subject: 'Physics',          title: 'Physics Part-I (Federal)',    url: ik('11th', 'physics',          'federal') },
+  { subject: 'Chemistry',        title: 'Chemistry Part-I (Federal)',  url: ik('11th', 'chemistry',        'federal') },
+  { subject: 'Biology',          title: 'Biology Part-I (Federal)',    url: ik('11th', 'biology',          'federal') },
+  { subject: 'Mathematics',      title: 'Mathematics Part-I (Federal)',url: ik('11th', 'math',             'federal') },
+  { subject: 'Computer Science', title: 'Computer Science (Federal)',  url: ik('11th', 'computer-science', 'federal') },
+  { subject: 'English',          title: 'English (Federal)',           url: ik('11th', 'english',          'federal') },
+  { subject: 'Urdu',             title: 'Urdu Lazmi (Federal)',        url: ik('11th', 'urdu',             'federal') },
 ];
 
-// ─── Grade 12 (Class 12 / 2nd Year) ──────────────────────────────────────────
+// ─── Class 12 — Punjab Board ──────────────────────────────────────────────────
 
-const CLASS_12_SCIENCE: Textbook[] = [
-  {
-    subject: 'Physics',
-    title: 'Physics Part-II (Class XII)',
-    url: 'https://www.pctb.punjab.gov.pk/system/files/Physics-XII.pdf',
-    board: 'Punjab Board (BISE)',
-  },
-  {
-    subject: 'Chemistry',
-    title: 'Chemistry Part-II (Class XII)',
-    url: 'https://www.pctb.punjab.gov.pk/system/files/Chemistry-XII.pdf',
-    board: 'Punjab Board (BISE)',
-  },
-  {
-    subject: 'Biology',
-    title: 'Biology Part-II (Class XII)',
-    url: 'https://www.pctb.punjab.gov.pk/system/files/Biology-XII.pdf',
-    board: 'Punjab Board (BISE)',
-  },
-  {
-    subject: 'Mathematics',
-    title: 'Mathematics Part-II (Class XII)',
-    url: 'https://www.pctb.punjab.gov.pk/system/files/Mathematics-XII.pdf',
-    board: 'Punjab Board (BISE)',
-  },
-  {
-    subject: 'English',
-    title: 'English Compulsory (Class XII)',
-    url: 'https://www.pctb.punjab.gov.pk/system/files/English-XII.pdf',
-    board: 'Punjab Board (BISE)',
-  },
-  {
-    subject: 'Urdu',
-    title: 'Urdu Lazmi (Class XII)',
-    url: 'https://www.pctb.punjab.gov.pk/system/files/Urdu-XII.pdf',
-    board: 'Punjab Board (BISE)',
-  },
-  {
-    subject: 'Computer Science',
-    title: 'Computer Science (Class XII)',
-    url: 'https://www.pctb.punjab.gov.pk/system/files/Computer-XII.pdf',
-    board: 'Punjab Board (BISE)',
-  },
+const CLASS_12_PUNJAB: Textbook[] = [
+  { subject: 'Physics',          title: 'Physics Part-II',          url: ik('12th', 'physics',          'punjab') },
+  { subject: 'Chemistry',        title: 'Chemistry Part-II',        url: ik('12th', 'chemistry',        'punjab') },
+  { subject: 'Biology',          title: 'Biology Part-II',          url: ik('12th', 'biology',          'punjab') },
+  { subject: 'Mathematics',      title: 'Mathematics Part-II',      url: ik('12th', 'math',             'punjab') },
+  { subject: 'Computer Science', title: 'Computer Science',         url: ik('12th', 'computer-science', 'punjab') },
+  { subject: 'English',          title: 'English',                  url: ik('12th', 'english',          'punjab') },
+  { subject: 'Urdu',             title: 'Urdu Lazmi',               url: ik('12th', 'urdu',             'punjab') },
+  { subject: 'Statistics',       title: 'Statistics',               url: ik('12th', 'statistics',       'punjab') },
 ];
+
+// ─── Class 12 — Federal Board ────────────────────────────────────────────────
 
 const CLASS_12_FEDERAL: Textbook[] = [
-  {
-    subject: 'Physics',
-    title: 'Physics Part-II (Federal Board)',
-    url: 'https://fbise.edu.pk/Content/textbooks/12/physics-part2.pdf',
-    board: 'Federal Board (FBISE)',
-  },
-  {
-    subject: 'Chemistry',
-    title: 'Chemistry Part-II (Federal Board)',
-    url: 'https://fbise.edu.pk/Content/textbooks/12/chemistry-part2.pdf',
-    board: 'Federal Board (FBISE)',
-  },
-  {
-    subject: 'Biology',
-    title: 'Biology Part-II (Federal Board)',
-    url: 'https://fbise.edu.pk/Content/textbooks/12/biology-part2.pdf',
-    board: 'Federal Board (FBISE)',
-  },
-  {
-    subject: 'Mathematics',
-    title: 'Mathematics Part-II (Federal Board)',
-    url: 'https://fbise.edu.pk/Content/textbooks/12/mathematics-part2.pdf',
-    board: 'Federal Board (FBISE)',
-  },
-  {
-    subject: 'English',
-    title: 'English (Compulsory) Class XII — Federal',
-    url: 'https://fbise.edu.pk/Content/textbooks/12/english-compulsory.pdf',
-    board: 'Federal Board (FBISE)',
-  },
-  {
-    subject: 'Urdu',
-    title: 'Urdu Lazmi Class XII — Federal',
-    url: 'https://fbise.edu.pk/Content/textbooks/12/urdu-lazmi.pdf',
-    board: 'Federal Board (FBISE)',
-  },
-  {
-    subject: 'Computer Science',
-    title: 'Computer Science Class XII — Federal',
-    url: 'https://fbise.edu.pk/Content/textbooks/12/computer-science.pdf',
-    board: 'Federal Board (FBISE)',
-  },
+  { subject: 'Physics',          title: 'Physics Part-II (Federal)',    url: ik('12th', 'physics',          'federal') },
+  { subject: 'Chemistry',        title: 'Chemistry Part-II (Federal)',  url: ik('12th', 'chemistry',        'federal') },
+  { subject: 'Biology',          title: 'Biology Part-II (Federal)',    url: ik('12th', 'biology',          'federal') },
+  { subject: 'Mathematics',      title: 'Mathematics Part-II (Federal)',url: ik('12th', 'math',             'federal') },
+  { subject: 'Computer Science', title: 'Computer Science (Federal)',   url: ik('12th', 'computer-science', 'federal') },
+  { subject: 'English',          title: 'English (Federal)',            url: ik('12th', 'english',          'federal') },
+  { subject: 'Urdu',             title: 'Urdu Lazmi (Federal)',         url: ik('12th', 'urdu',             'federal') },
 ];
 
-// ─── Matric (Class 9–10) ──────────────────────────────────────────────────────
+// ─── Class 9 & 10 — Punjab Board ─────────────────────────────────────────────
 
-const CLASS_9_10: Textbook[] = [
-  {
-    subject: 'Physics',
-    title: 'Physics (Class IX)',
-    url: 'https://www.pctb.punjab.gov.pk/system/files/Physics-IX.pdf',
-    board: 'Punjab Board (BISE)',
-  },
-  {
-    subject: 'Chemistry',
-    title: 'Chemistry (Class IX)',
-    url: 'https://www.pctb.punjab.gov.pk/system/files/Chemistry-IX.pdf',
-    board: 'Punjab Board (BISE)',
-  },
-  {
-    subject: 'Biology',
-    title: 'Biology (Class IX)',
-    url: 'https://www.pctb.punjab.gov.pk/system/files/Biology-IX.pdf',
-    board: 'Punjab Board (BISE)',
-  },
-  {
-    subject: 'Mathematics',
-    title: 'Mathematics (Class IX)',
-    url: 'https://www.pctb.punjab.gov.pk/system/files/Mathematics-IX.pdf',
-    board: 'Punjab Board (BISE)',
-  },
-  {
-    subject: 'English',
-    title: 'English (Class IX)',
-    url: 'https://www.pctb.punjab.gov.pk/system/files/English-IX.pdf',
-    board: 'Punjab Board (BISE)',
-  },
-  {
-    subject: 'Urdu',
-    title: 'Urdu (Class IX)',
-    url: 'https://www.pctb.punjab.gov.pk/system/files/Urdu-IX.pdf',
-    board: 'Punjab Board (BISE)',
-  },
-  {
-    subject: 'Pakistan Studies',
-    title: 'Pakistan Studies (Class IX)',
-    url: 'https://www.pctb.punjab.gov.pk/system/files/PakStudies-IX.pdf',
-    board: 'Punjab Board (BISE)',
-  },
-  {
-    subject: 'Islamiat',
-    title: 'Islamiat (Class IX)',
-    url: 'https://www.pctb.punjab.gov.pk/system/files/Islamiat-IX.pdf',
-    board: 'Punjab Board (BISE)',
-  },
+const CLASS_9_PUNJAB: Textbook[] = [
+  { subject: 'Physics',          title: 'Physics (Class 9)',          url: ik('9th', 'physics',          'punjab') },
+  { subject: 'Chemistry',        title: 'Chemistry (Class 9)',        url: ik('9th', 'chemistry',        'punjab') },
+  { subject: 'Biology',          title: 'Biology (Class 9)',          url: ik('9th', 'biology',          'punjab') },
+  { subject: 'Mathematics',      title: 'Mathematics (Class 9)',      url: ik('9th', 'math',             'punjab') },
+  { subject: 'Computer Science', title: 'Computer Science (Class 9)', url: ik('9th', 'computer-science', 'punjab') },
+  { subject: 'English',          title: 'English (Class 9)',          url: ik('9th', 'english',          'punjab') },
+  { subject: 'Urdu',             title: 'Urdu (Class 9)',             url: ik('9th', 'urdu',             'punjab') },
+  { subject: 'Pakistan Studies', title: 'Pakistan Studies (Class 9)', url: ik('9th', 'pak-studies',      'punjab') },
+  { subject: 'Islamiat',         title: 'Islamiat (Class 9)',         url: ik('9th', 'islamiat',         'punjab') },
+];
+
+const CLASS_10_PUNJAB: Textbook[] = [
+  { subject: 'Physics',          title: 'Physics (Class 10)',          url: ik('10th', 'physics',          'punjab') },
+  { subject: 'Chemistry',        title: 'Chemistry (Class 10)',        url: ik('10th', 'chemistry',        'punjab') },
+  { subject: 'Biology',          title: 'Biology (Class 10)',          url: ik('10th', 'biology',          'punjab') },
+  { subject: 'Mathematics',      title: 'Mathematics (Class 10)',      url: ik('10th', 'math',             'punjab') },
+  { subject: 'Computer Science', title: 'Computer Science (Class 10)', url: ik('10th', 'computer-science', 'punjab') },
+  { subject: 'English',          title: 'English (Class 10)',          url: ik('10th', 'english',          'punjab') },
+  { subject: 'Urdu',             title: 'Urdu (Class 10)',             url: ik('10th', 'urdu',             'punjab') },
+  { subject: 'Pakistan Studies', title: 'Pakistan Studies (Class 10)', url: ik('10th', 'pak-studies',      'punjab') },
+  { subject: 'Islamiat',         title: 'Islamiat (Class 10)',         url: ik('10th', 'islamiat',         'punjab') },
 ];
 
 // ─── Lookup ───────────────────────────────────────────────────────────────────
 
 /**
- * Returns the most relevant textbook list for the given grade string.
- * Falls back to an empty array if no match is found (e.g. university, O Level).
+ * Returns the relevant textbook list for the given grade and board.
+ * Returns an empty array when no match exists (e.g. O Level, University).
  */
 export function getTextbooks(grade: string | null, board?: string | null): Textbook[] {
   if (!grade) return [];
   const g = grade.toLowerCase();
   const isFederal = /federal|fbise/i.test(board ?? '');
 
-  if (/class 12|2nd year/i.test(g)) return isFederal ? CLASS_12_FEDERAL : CLASS_12_SCIENCE;
-  if (/class 11|1st year/i.test(g)) return isFederal ? CLASS_11_FEDERAL : CLASS_11_SCIENCE;
-  if (/class (9|10)|matric/i.test(g)) return CLASS_9_10;
+  if (/class 12|2nd year/i.test(g))  return isFederal ? CLASS_12_FEDERAL : CLASS_12_PUNJAB;
+  if (/class 11|1st year/i.test(g))  return isFederal ? CLASS_11_FEDERAL : CLASS_11_PUNJAB;
+  if (/class 10|matric.*10|ssc.*2/i.test(g)) return CLASS_10_PUNJAB;
+  if (/class 9|matric.*9|ssc.*1/i.test(g))   return CLASS_9_PUNJAB;
   return [];
 }
 
 /**
- * Returns a one-line syllabus hint for injection into AI prompts.
- * Example: "Class 12, Pre-Medical, Punjab Board. Key textbooks: Physics Part-II (PCTB),
- * Chemistry Part-II (PCTB), Biology Part-II (PCTB)."
- *
- * Keeps it under ~200 chars so it doesn't blow the prompt.
+ * Short syllabus hint injected into AI prompts.
+ * Lists the most relevant subjects for the student's stream.
  */
 export function syllabusHint(
   grade: string | null,
@@ -288,15 +128,16 @@ export function syllabusHint(
   const books = getTextbooks(grade, board);
   if (!books.length) return '';
 
-  // Pick the subjects most relevant to the stream.
   const streamLower = (stream ?? '').toLowerCase();
   const priority = streamLower.includes('pre-medical')
     ? ['Physics', 'Chemistry', 'Biology']
-    : streamLower.includes('pre-engineering') || streamLower.includes('ics')
-      ? ['Physics', 'Chemistry', 'Mathematics', 'Computer Science']
-      : streamLower.includes('commerce')
-        ? ['Mathematics', 'Economics', 'Accounting']
-        : null; // general / arts: use whatever is there
+    : streamLower.includes('pre-engineering')
+      ? ['Physics', 'Chemistry', 'Mathematics']
+      : streamLower.includes('ics') || streamLower.includes('computer')
+        ? ['Physics', 'Mathematics', 'Computer Science']
+        : streamLower.includes('commerce')
+          ? ['Mathematics', 'Statistics', 'Principles of Accounting']
+          : null;
 
   const shortlist = priority
     ? books.filter((b) => priority.includes(b.subject))
@@ -304,7 +145,7 @@ export function syllabusHint(
 
   if (!shortlist.length) return '';
 
-  const names = shortlist.map((b) => b.title.replace(/\(.*?\)/g, '').trim()).join(', ');
   const boardShort = board?.replace(/\(.*?\)/g, '').trim() ?? 'Board';
+  const names = shortlist.map((b) => b.title.replace(/\(.*?\)/g, '').trim()).join(', ');
   return `Key textbooks for this level (${boardShort}): ${names}. Align questions and plans to these books' chapter order and exam style.`;
 }
